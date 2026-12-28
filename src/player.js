@@ -1,4 +1,4 @@
-import { driveFetch, getFileMetadata } from "./driveApi.js";
+import { driveFetch, resolveLatestAudioFile } from "./driveApi.js";
 import { driveAuth } from "./driveAuth.js";
 import { playlistStore } from "./store.js";
 import { inferAudioMimeType, isIOS } from "./utils.js";
@@ -259,7 +259,7 @@ class MusicPlayer {
     }
 
     if (preloaded.latestMeta) {
-      playlistStore.updateFileMetadataAcrossPlaylists(preloaded.latestMeta);
+      playlistStore.updateFileMetadataAcrossPlaylists(preloaded.latestMeta, {}, preloaded.previousFileId);
     }
     this._emit();
     this._schedulePreloadNext();
@@ -389,17 +389,21 @@ class MusicPlayer {
     if (!rawTrack) return;
 
     try {
-      const latestMeta = await getFileMetadata(rawTrack.fileId);
-      if (ownerSeq !== this.loadSequence || latestMeta.trashed) return;
+      const previousFileId = rawTrack.fileId;
+      const { file: latestMeta } = await resolveLatestAudioFile(rawTrack);
+      if (ownerSeq !== this.loadSequence || !latestMeta || latestMeta.trashed) return;
 
       const track = {
         ...rawTrack,
+        fileId: latestMeta.id,
         fileName: latestMeta.name || rawTrack.fileName,
         createdTime: latestMeta.createdTime || rawTrack.createdTime,
         modifiedTime: latestMeta.modifiedTime || rawTrack.modifiedTime,
         headRevisionId: latestMeta.headRevisionId || rawTrack.headRevisionId,
+        parentId: latestMeta.parents?.[0] || rawTrack.parentId,
         size: Number(latestMeta.size || rawTrack.size || 0),
-        mimeType: latestMeta.mimeType || rawTrack.mimeType
+        mimeType: latestMeta.mimeType || rawTrack.mimeType,
+        missing: false
       };
 
       await driveAuth.ensureToken({ interactive: false });
@@ -420,7 +424,7 @@ class MusicPlayer {
         if (this.preloadedNext?.blobUrl) {
           URL.revokeObjectURL(this.preloadedNext.blobUrl);
         }
-        this.preloadedNext = { index, seq: ownerSeq, track, blobUrl, latestMeta };
+        this.preloadedNext = { index, seq: ownerSeq, track, blobUrl, latestMeta, previousFileId };
       }
     } catch {
       // Non-fatal; normal load will handle fallback if needed
@@ -470,29 +474,35 @@ class MusicPlayer {
     this._emit();
 
     try {
-      // Always fetch fresh metadata from Google Drive so we stream the newest version
-      const latestMeta = await getFileMetadata(this.currentTrack.fileId);
+      // Always resolve the latest Drive file (handles in-place revisions AND new uploads with same name/folder)
+      const previousFileId = this.currentTrack.fileId;
+      const { file: latestMeta, relinked } = await resolveLatestAudioFile(this.currentTrack);
       if (seq !== this.loadSequence) return;
 
-      if (latestMeta.trashed) {
-        throw new Error(`"${this.currentTrack.title}" was moved to Trash in Google Drive.`);
+      if (!latestMeta || latestMeta.trashed) {
+        throw new Error(`"${this.currentTrack.title}" could not be found in Google Drive.`);
       }
 
       const modifiedChanged =
+        relinked ||
+        latestMeta.id !== previousFileId ||
         latestMeta.modifiedTime !== this.currentTrack.modifiedTime ||
         (latestMeta.headRevisionId && latestMeta.headRevisionId !== this.currentTrack.headRevisionId);
 
+      this.currentTrack.fileId = latestMeta.id;
       this.currentTrack.fileName = latestMeta.name || this.currentTrack.fileName;
       this.currentTrack.createdTime = latestMeta.createdTime || this.currentTrack.createdTime;
       this.currentTrack.modifiedTime = latestMeta.modifiedTime || this.currentTrack.modifiedTime;
       this.currentTrack.headRevisionId = latestMeta.headRevisionId || this.currentTrack.headRevisionId;
+      this.currentTrack.parentId = latestMeta.parents?.[0] || this.currentTrack.parentId;
       this.currentTrack.size = Number(latestMeta.size || this.currentTrack.size || 0);
       this.currentTrack.mimeType = latestMeta.mimeType || this.currentTrack.mimeType;
+      this.currentTrack.missing = false;
       if (modifiedChanged) {
         this.currentTrack.duration = null;
       }
 
-      playlistStore.updateFileMetadataAcrossPlaylists(latestMeta);
+      playlistStore.updateFileMetadataAcrossPlaylists(latestMeta, {}, previousFileId);
       this._updateMediaSession();
 
       await driveAuth.ensureToken({ interactive: false });

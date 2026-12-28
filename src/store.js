@@ -1,9 +1,8 @@
 import {
-  batchGetFileMetadata,
   findOrCreatePlaylistsFile,
-  findReplacementAudioFile,
   getFileMetadata,
   readPlaylistsFile,
+  resolveLatestAudioFile,
   savePlaylistsFile
 } from "./driveApi.js";
 import { cleanTitle, debounce, uid } from "./utils.js";
@@ -237,12 +236,13 @@ class PlaylistStore {
     this._debouncedSave();
   }
 
-  createPlaylist(name, description = "") {
+  createPlaylist(name, description = "", theme = "midnight") {
     const now = new Date().toISOString();
     const playlist = {
       id: uid("pl"),
       name: (name || "New Playlist").trim(),
       description: (description || "").trim(),
+      theme: theme || "midnight",
       createdAt: now,
       updatedAt: now,
       tracks: []
@@ -256,11 +256,12 @@ class PlaylistStore {
     return playlist;
   }
 
-  updatePlaylistDetails(playlistId, { name, description }) {
+  updatePlaylistDetails(playlistId, { name, description, theme }) {
     const pl = this.getPlaylist(playlistId);
     if (!pl) return null;
     if (name !== undefined) pl.name = name.trim() || pl.name;
     if (description !== undefined) pl.description = description.trim();
+    if (theme !== undefined) pl.theme = theme;
     this._touchPlaylist(pl);
     return pl;
   }
@@ -273,6 +274,7 @@ class PlaylistStore {
       id: uid("pl"),
       name: `${src.name} (Copy)`,
       description: src.description,
+      theme: src.theme || "midnight",
       createdAt: now,
       updatedAt: now,
       tracks: src.tracks.map((t) => ({ ...t, uid: uid("trk"), addedAt: now }))
@@ -360,13 +362,15 @@ class PlaylistStore {
     }
   }
 
-  updateFileMetadataAcrossPlaylists(driveFile, extraPatch = {}) {
+  updateFileMetadataAcrossPlaylists(driveFile, extraPatch = {}, matchFileId = null) {
     let changed = false;
+    const targetId = matchFileId || driveFile.id;
     for (const pl of this.doc.playlists) {
       for (const track of pl.tracks) {
-        if (track.fileId === driveFile.id) {
+        if (track.fileId === targetId || track.fileId === driveFile.id) {
           const updated = normalizeTrackFromDrive(driveFile, track);
           Object.assign(track, updated, extraPatch);
+          delete track.suggestedReplacement;
           pl.updatedAt = new Date().toISOString();
           changed = true;
         }
@@ -384,42 +388,56 @@ class PlaylistStore {
     const pl = this.getPlaylist(playlistId);
     if (!pl || pl.tracks.length === 0) return { updatedCount: 0, missingCount: 0, staleTracks: [] };
 
-    const ids = pl.tracks.map((t) => t.fileId);
-    const metaMap = await batchGetFileMetadata(ids, 6);
+    const results = new Array(pl.tracks.length);
+    let idx = 0;
+    const concurrency = Math.min(6, pl.tracks.length);
+    async function worker() {
+      while (idx < pl.tracks.length) {
+        const cur = idx++;
+        const track = pl.tracks[cur];
+        try {
+          results[cur] = { ok: true, ...(await resolveLatestAudioFile(track)) };
+        } catch (err) {
+          results[cur] = { ok: false, error: err };
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: concurrency }, () => worker()));
 
     let updatedCount = 0;
     let missingCount = 0;
     const staleTracks = [];
 
-    for (const track of pl.tracks) {
-      const result = metaMap.get(track.fileId);
-      if (!result) continue;
+    for (let i = 0; i < pl.tracks.length; i++) {
+      const track = pl.tracks[i];
+      const res = results[i];
+      if (!res || !res.ok) continue;
 
-      if (!result.ok) {
-        if (result.status === 404) {
-          track.missing = true;
-          missingCount += 1;
-          const replacement = await findReplacementAudioFile(track.fileName, track.parentId).catch(() => null);
-          if (replacement) {
-            track.suggestedReplacement = replacement;
-          }
-        }
+      const file = res.file;
+      if (!file || file.trashed) {
+        track.missing = true;
+        missingCount += 1;
         continue;
       }
 
-      const file = result.file;
       const wasModified =
+        res.relinked ||
+        file.id !== track.fileId ||
         file.modifiedTime !== track.modifiedTime ||
         (file.headRevisionId && file.headRevisionId !== track.headRevisionId);
 
       const normalized = normalizeTrackFromDrive(file, track);
       Object.assign(track, normalized);
+      track.missing = false;
+      delete track.suggestedReplacement;
 
+      if (wasModified) {
+        track.updatedRecently = true;
+        updatedCount += 1;
+      }
       if (wasModified || track.duration === null || track.duration === undefined) {
         staleTracks.push(track);
       }
-      if (wasModified) updatedCount += 1;
-      if (track.missing) missingCount += 1;
     }
 
     this._touchPlaylist(pl);

@@ -147,13 +147,63 @@ export async function findReplacementAudioFile(fileName, parentId) {
   }
   const params = new URLSearchParams({
     q,
-    pageSize: "5",
+    pageSize: "10",
     orderBy: "modifiedTime desc",
-    fields: `files(${FILE_FIELDS})`
+    fields: `files(${FILE_FIELDS})`,
+    supportsAllDrives: "true",
+    includeItemsFromAllDrives: "true"
   });
   const data = await driveJson(`${DRIVE_API}/files?${params.toString()}`);
   const matches = (data.files || []).filter(isAudioFile);
   return matches[0] || null;
+}
+
+export async function resolveLatestAudioFile({ fileId, fileName, parentId }) {
+  let directFile = null;
+  let directStatus = 0;
+
+  if (fileId) {
+    try {
+      directFile = await getFileMetadata(fileId);
+    } catch (err) {
+      directStatus = err.status || 0;
+      if (directStatus !== 404) {
+        throw err;
+      }
+    }
+  }
+
+  const lookupName = directFile?.name || fileName;
+  const lookupParent = directFile?.parents?.[0] || parentId;
+
+  // If the original file ID is missing (404) or trashed, find the newest non-trashed
+  // audio file with the same name and folder location.
+  if (!directFile || directFile.trashed) {
+    const replacement = await findReplacementAudioFile(lookupName, lookupParent);
+    if (replacement) {
+      return { file: replacement, relinked: true };
+    }
+    return { file: directFile, relinked: false };
+  }
+
+  // Even if the original file isn't trashed, check if a newer file with the exact
+  // same name & location was uploaded as a separate Drive file.
+  if (lookupName && lookupParent) {
+    try {
+      const newestInFolder = await findReplacementAudioFile(lookupName, lookupParent);
+      if (
+        newestInFolder &&
+        newestInFolder.id !== directFile.id &&
+        Date.parse(newestInFolder.modifiedTime || 0) > Date.parse(directFile.modifiedTime || 0)
+      ) {
+        return { file: newestInFolder, relinked: true };
+      }
+    } catch {
+      // Fall back to directFile if folder lookup fails
+    }
+  }
+
+  return { file: directFile, relinked: false };
 }
 
 export async function findOrCreateAppFolder() {

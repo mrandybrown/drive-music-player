@@ -25,17 +25,51 @@ const UI_THEMES = [
   { id: "daylight", name: "Daylight Clean", bg: "#f1f5f9", accent: "#0284c7", metaColor: "#f1f5f9" }
 ];
 
-function getTheme() {
+function getDefaultTheme() {
   const saved = localStorage.getItem(THEME_STORAGE_KEY) || "midnight";
   return UI_THEMES.some((t) => t.id === saved) ? saved : "midnight";
+}
+
+function getTheme() {
+  const active = playlistStore.getState().activePlaylist;
+  if (active?.theme && UI_THEMES.some((t) => t.id === active.theme)) {
+    return active.theme;
+  }
+  return getDefaultTheme();
 }
 
 function applyTheme(themeId) {
   const theme = UI_THEMES.find((t) => t.id === themeId) || UI_THEMES[0];
   document.documentElement.setAttribute("data-theme", theme.id);
-  localStorage.setItem(THEME_STORAGE_KEY, theme.id);
   const meta = document.getElementById("meta-theme-color");
   if (meta) meta.setAttribute("content", theme.metaColor);
+}
+
+function setThemeForActivePlaylist(themeId) {
+  const active = playlistStore.getState().activePlaylist;
+  if (active) {
+    playlistStore.updatePlaylistDetails(active.id, { theme: themeId });
+  } else {
+    localStorage.setItem(THEME_STORAGE_KEY, themeId);
+    applyTheme(themeId);
+    renderAll();
+  }
+}
+
+function renderThemeSwatchGrid(selectedId, dataAttr = "data-pick-theme") {
+  return `
+    <div class="theme-grid">
+      ${UI_THEMES.map(
+        (t) => `
+        <button type="button" class="theme-card ${selectedId === t.id ? "active" : ""}" ${dataAttr}="${t.id}">
+          <span class="theme-swatch" style="background:${t.bg};">
+            <span class="theme-swatch-accent" style="background:${t.accent};"></span>
+          </span>
+          <span>${escapeHtml(t.name)}</span>
+        </button>`
+      ).join("")}
+    </div>
+  `;
 }
 
 const uiState = {
@@ -146,9 +180,13 @@ function renderSyncPill() {
 
 function renderTopbarActions() {
   const auth = driveAuth.getState();
+  const active = playlistStore.getState().activePlaylist;
   const activeTheme = getTheme();
+  const themeTitle = active
+    ? `Color theme for "${active.name}"`
+    : "Default UI color theme";
   const parts = [
-    `<select id="topbar-theme-select" class="theme-select" aria-label="Color theme" title="Choose UI color theme">
+    `<select id="topbar-theme-select" class="theme-select" aria-label="Playlist color theme" title="${escapeHtml(themeTitle)}">
       ${UI_THEMES.map((t) => `<option value="${t.id}" ${t.id === activeTheme ? "selected" : ""}>${escapeHtml(t.name)}</option>`).join("")}
     </select>`
   ];
@@ -163,8 +201,8 @@ function renderTopbarActions() {
   el.topbarActions.innerHTML = parts.join("");
 
   document.getElementById("topbar-theme-select")?.addEventListener("change", (e) => {
-    applyTheme(e.target.value);
-    renderAll();
+    setThemeForActivePlaylist(e.target.value);
+    e.target.blur();
   });
   document.getElementById("btn-sync-now")?.addEventListener("click", handleManualSync);
   document.getElementById("btn-top-new-pl")?.addEventListener("click", openCreatePlaylistModal);
@@ -178,13 +216,17 @@ function renderSidebar() {
     el.sidebarPlaylists.innerHTML = `<div style="padding:10px;font-size:0.82rem;color:var(--text-dim);">No playlists yet.</div>`;
   } else {
     el.sidebarPlaylists.innerHTML = playlists
-      .map(
-        (pl) => `
+      .map((pl) => {
+        const plTheme = UI_THEMES.find((t) => t.id === pl.theme) || UI_THEMES[0];
+        return `
       <button class="side-pl-btn ${pl.id === activePlaylistId && uiState.view === "playlists" ? "active" : ""}" data-pl-id="${escapeHtml(pl.id)}">
-        <span class="side-pl-name">${escapeHtml(pl.name)}</span>
+        <span style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <span style="width:8px;height:8px;border-radius:50%;background:${plTheme.accent};flex-shrink:0;"></span>
+          <span class="side-pl-name">${escapeHtml(pl.name)}</span>
+        </span>
         <span class="side-pl-count">${pl.tracks.length}</span>
-      </button>`
-      )
+      </button>`;
+      })
       .join("");
 
     el.sidebarPlaylists.querySelectorAll("[data-pl-id]").forEach((btn) => {
@@ -1084,21 +1126,15 @@ function renderSettingsView() {
         </div>
 
         <div class="card">
-          <h3 style="margin-top:0;">5. UI Color Theme</h3>
+          <h3 style="margin-top:0;">5. Playlist Color Theme</h3>
           <p style="font-size:0.86rem;color:var(--text-muted);margin-top:0;">
-            Pick a color combination for the player interface (saved on this device).
+            ${
+              playlistStore.getState().activePlaylist
+                ? `Choose the color combination for <strong>${escapeHtml(playlistStore.getState().activePlaylist.name)}</strong> (synced to Google Drive so every device matches).`
+                : `Choose the default color combination (each playlist can have its own theme).`
+            }
           </p>
-          <div class="theme-grid">
-            ${UI_THEMES.map(
-              (t) => `
-              <button class="theme-card ${getTheme() === t.id ? "active" : ""}" data-pick-theme="${t.id}">
-                <span class="theme-swatch" style="background:${t.bg};">
-                  <span class="theme-swatch-accent" style="background:${t.accent};"></span>
-                </span>
-                <span>${escapeHtml(t.name)}</span>
-              </button>`
-            ).join("")}
-          </div>
+          ${renderThemeSwatchGrid(getTheme())}
         </div>
       </div>
     </div>
@@ -1137,8 +1173,7 @@ function renderSettingsView() {
 
   el.mainContent.querySelectorAll("[data-pick-theme]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      applyTheme(btn.dataset.pickTheme);
-      renderAll();
+      setThemeForActivePlaylist(btn.dataset.pickTheme);
     });
   });
 
@@ -1220,6 +1255,7 @@ function renderPlayerBar() {
 }
 
 function renderAll() {
+  applyTheme(getTheme());
   renderNavActive();
   renderSyncPill();
   renderTopbarActions();
@@ -1243,6 +1279,7 @@ function closeModal() {
 }
 
 function openCreatePlaylistModal() {
+  let selectedTheme = getDefaultTheme();
   openModal(`
     <div class="modal-header">
       <h3>Create Playlist</h3>
@@ -1256,11 +1293,26 @@ function openCreatePlaylistModal() {
       <label for="new-pl-desc">Description (optional)</label>
       <textarea id="new-pl-desc" class="textarea" rows="2" placeholder="Notes about this playlist"></textarea>
     </div>
+    <div class="form-row">
+      <label>Playlist Color Theme</label>
+      <div id="new-pl-theme-wrap">${renderThemeSwatchGrid(selectedTheme, "data-modal-theme")}</div>
+    </div>
     <div class="modal-footer">
       <button class="btn" id="modal-cancel">Cancel</button>
       <button class="btn btn-primary" id="modal-save-pl">Create</button>
     </div>
   `);
+
+  const bindSwatches = () => {
+    el.modalRoot.querySelectorAll("[data-modal-theme]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedTheme = btn.dataset.modalTheme;
+        document.getElementById("new-pl-theme-wrap").innerHTML = renderThemeSwatchGrid(selectedTheme, "data-modal-theme");
+        bindSwatches();
+      });
+    });
+  };
+  bindSwatches();
 
   document.getElementById("modal-close")?.addEventListener("click", closeModal);
   document.getElementById("modal-cancel")?.addEventListener("click", closeModal);
@@ -1268,7 +1320,7 @@ function openCreatePlaylistModal() {
     const name = document.getElementById("new-pl-name").value.trim();
     if (!name) return;
     const desc = document.getElementById("new-pl-desc").value.trim();
-    const pl = playlistStore.createPlaylist(name, desc);
+    const pl = playlistStore.createPlaylist(name, desc, selectedTheme);
     uiState.targetPlaylistId = pl.id;
     uiState.view = "playlists";
     closeModal();
@@ -1282,6 +1334,7 @@ function openCreatePlaylistModal() {
 }
 
 function openEditPlaylistModal(playlist) {
+  let selectedTheme = playlist.theme || "midnight";
   openModal(`
     <div class="modal-header">
       <h3>Edit Playlist</h3>
@@ -1295,11 +1348,26 @@ function openEditPlaylistModal(playlist) {
       <label for="edit-pl-desc">Description</label>
       <textarea id="edit-pl-desc" class="textarea" rows="2">${escapeHtml(playlist.description || "")}</textarea>
     </div>
+    <div class="form-row">
+      <label>Playlist Color Theme</label>
+      <div id="edit-pl-theme-wrap">${renderThemeSwatchGrid(selectedTheme, "data-modal-theme")}</div>
+    </div>
     <div class="modal-footer">
       <button class="btn" id="modal-cancel">Cancel</button>
       <button class="btn btn-primary" id="modal-update-pl">Save Changes</button>
     </div>
   `);
+
+  const bindSwatches = () => {
+    el.modalRoot.querySelectorAll("[data-modal-theme]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedTheme = btn.dataset.modalTheme;
+        document.getElementById("edit-pl-theme-wrap").innerHTML = renderThemeSwatchGrid(selectedTheme, "data-modal-theme");
+        bindSwatches();
+      });
+    });
+  };
+  bindSwatches();
 
   document.getElementById("modal-close")?.addEventListener("click", closeModal);
   document.getElementById("modal-cancel")?.addEventListener("click", closeModal);
@@ -1307,7 +1375,7 @@ function openEditPlaylistModal(playlist) {
     const name = document.getElementById("edit-pl-name").value.trim();
     const description = document.getElementById("edit-pl-desc").value.trim();
     if (!name) return;
-    playlistStore.updatePlaylistDetails(playlist.id, { name, description });
+    playlistStore.updatePlaylistDetails(playlist.id, { name, description, theme: selectedTheme });
     closeModal();
     showToast("Playlist updated", "success");
   });
