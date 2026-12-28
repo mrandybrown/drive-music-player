@@ -2,7 +2,7 @@ import { APP_CONFIG } from "../config.js";
 import { extractAudioMetadata } from "./audioMetadata.js";
 import { listAudioFiles, listFolderChildren } from "./driveApi.js";
 import { driveAuth } from "./driveAuth.js";
-import { musicPlayer } from "./player.js";
+import { musicPlayer, PLAYBACK_MODES } from "./player.js";
 import { playlistStore } from "./store.js";
 import {
   cleanTitle,
@@ -14,6 +14,29 @@ import {
   formatDuration,
   formatTotalDuration
 } from "./utils.js";
+
+const THEME_STORAGE_KEY = "dmp_ui_theme";
+const UI_THEMES = [
+  { id: "midnight", name: "Midnight Sky", bg: "#0b0f17", accent: "#38bdf8", metaColor: "#0b0f17" },
+  { id: "emerald", name: "Emerald Studio", bg: "#07110e", accent: "#34d399", metaColor: "#07110e" },
+  { id: "sunset", name: "Sunset Amber", bg: "#130b0a", accent: "#fb923c", metaColor: "#130b0a" },
+  { id: "violet", name: "Neon Synth", bg: "#0c0916", accent: "#e879f9", metaColor: "#0c0916" },
+  { id: "ocean", name: "Deep Ocean", bg: "#06101c", accent: "#22d3ee", metaColor: "#06101c" },
+  { id: "daylight", name: "Daylight Clean", bg: "#f1f5f9", accent: "#0284c7", metaColor: "#f1f5f9" }
+];
+
+function getTheme() {
+  const saved = localStorage.getItem(THEME_STORAGE_KEY) || "midnight";
+  return UI_THEMES.some((t) => t.id === saved) ? saved : "midnight";
+}
+
+function applyTheme(themeId) {
+  const theme = UI_THEMES.find((t) => t.id === themeId) || UI_THEMES[0];
+  document.documentElement.setAttribute("data-theme", theme.id);
+  localStorage.setItem(THEME_STORAGE_KEY, theme.id);
+  const meta = document.getElementById("meta-theme-color");
+  if (meta) meta.setAttribute("content", theme.metaColor);
+}
 
 const uiState = {
   view: "playlists", // playlists | library | settings
@@ -49,7 +72,7 @@ const el = {
   playerPrev: document.getElementById("btn-prev"),
   playerNext: document.getElementById("btn-next"),
   playerShuffle: document.getElementById("btn-shuffle"),
-  playerRepeat: document.getElementById("btn-repeat"),
+  playerPlaybackMode: document.getElementById("player-playback-mode"),
   playerSeek: document.getElementById("player-seek"),
   playerTimeCur: document.getElementById("player-time-cur"),
   playerTimeDur: document.getElementById("player-time-dur"),
@@ -123,7 +146,12 @@ function renderSyncPill() {
 
 function renderTopbarActions() {
   const auth = driveAuth.getState();
-  const parts = [];
+  const activeTheme = getTheme();
+  const parts = [
+    `<select id="topbar-theme-select" class="theme-select" aria-label="Color theme" title="Choose UI color theme">
+      ${UI_THEMES.map((t) => `<option value="${t.id}" ${t.id === activeTheme ? "selected" : ""}>${escapeHtml(t.name)}</option>`).join("")}
+    </select>`
+  ];
   if (auth.isSignedIn) {
     parts.push(`<button class="btn btn-sm" id="btn-sync-now" title="Sync playlists from Google Drive">&#8635; Sync</button>`);
     parts.push(`<button class="btn btn-sm btn-primary" id="btn-top-new-pl">+ Playlist</button>`);
@@ -134,6 +162,10 @@ function renderTopbarActions() {
   }
   el.topbarActions.innerHTML = parts.join("");
 
+  document.getElementById("topbar-theme-select")?.addEventListener("change", (e) => {
+    applyTheme(e.target.value);
+    renderAll();
+  });
   document.getElementById("btn-sync-now")?.addEventListener("click", handleManualSync);
   document.getElementById("btn-top-new-pl")?.addEventListener("click", openCreatePlaylistModal);
   document.getElementById("btn-top-signin")?.addEventListener("click", handleSignIn);
@@ -517,7 +549,10 @@ function renderPlaylistsView() {
   wirePlaylistStripEvents();
   document.getElementById("btn-banner-signin")?.addEventListener("click", handleSignIn);
   document.getElementById("btn-empty-add-songs")?.addEventListener("click", () => setView("library"));
-  document.getElementById("btn-play-all")?.addEventListener("click", () => musicPlayer.playPlaylist(activePlaylist, 0));
+  document.getElementById("btn-play-all")?.addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    musicPlayer.playPlaylist(activePlaylist, 0);
+  });
   document.getElementById("btn-add-songs")?.addEventListener("click", () => {
     uiState.targetPlaylistId = activePlaylist.id;
     setView("library");
@@ -571,6 +606,7 @@ function renderPlaylistsView() {
 
   el.mainContent.querySelectorAll("[data-play-index]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      btn.blur();
       const idx = Number(btn.dataset.playIndex);
       const isSame =
         playerState.currentTrack?.fileId === activePlaylist.tracks[idx]?.fileId &&
@@ -1020,7 +1056,16 @@ function renderSettingsView() {
         </div>
 
         <div class="card">
-          <h3 style="margin-top:0;">4. Audio Streaming &amp; Backup</h3>
+          <h3 style="margin-top:0;">4. Audio Streaming &amp; Playback</h3>
+          <div class="form-row">
+            <label for="set-playback-mode">Default Playback Behavior</label>
+            <select id="set-playback-mode" class="select">
+              ${PLAYBACK_MODES.map(
+                (m) =>
+                  `<option value="${m.id}" ${musicPlayer.getPlaybackMode() === m.id ? "selected" : ""}>${escapeHtml(m.label)}</option>`
+              ).join("")}
+            </select>
+          </div>
           <div class="form-row">
             <label for="set-stream-mode">Streaming Mode</label>
             <select id="set-stream-mode" class="select">
@@ -1035,6 +1080,24 @@ function renderSettingsView() {
               Import Backup (.json)
               <input type="file" id="input-import-json" accept="application/json,.json" hidden />
             </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">5. UI Color Theme</h3>
+          <p style="font-size:0.86rem;color:var(--text-muted);margin-top:0;">
+            Pick a color combination for the player interface (saved on this device).
+          </p>
+          <div class="theme-grid">
+            ${UI_THEMES.map(
+              (t) => `
+              <button class="theme-card ${getTheme() === t.id ? "active" : ""}" data-pick-theme="${t.id}">
+                <span class="theme-swatch" style="background:${t.bg};">
+                  <span class="theme-swatch-accent" style="background:${t.accent};"></span>
+                </span>
+                <span>${escapeHtml(t.name)}</span>
+              </button>`
+            ).join("")}
           </div>
         </div>
       </div>
@@ -1062,9 +1125,21 @@ function renderSettingsView() {
     }
   });
 
+  document.getElementById("set-playback-mode")?.addEventListener("change", (e) => {
+    musicPlayer.setPlaybackMode(e.target.value);
+    showToast("Playback mode updated", "success");
+  });
+
   document.getElementById("set-stream-mode")?.addEventListener("change", (e) => {
     musicPlayer.setStreamMode(e.target.value);
     showToast("Streaming mode updated", "success");
+  });
+
+  el.mainContent.querySelectorAll("[data-pick-theme]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyTheme(btn.dataset.pickTheme);
+      renderAll();
+    });
   });
 
   document.getElementById("btn-export-json")?.addEventListener("click", () => {
@@ -1138,8 +1213,9 @@ function renderPlayerBar() {
   }
 
   el.playerShuffle.classList.toggle("active", p.shuffle);
-  el.playerRepeat.classList.toggle("active", p.repeat !== "off");
-  el.playerRepeat.innerHTML = p.repeat === "one" ? "&#10227;1" : "&#10227;";
+  if (el.playerPlaybackMode) {
+    el.playerPlaybackMode.value = p.playbackMode;
+  }
   el.playerVolume.value = p.volume;
 }
 
@@ -1470,11 +1546,51 @@ function initEvents() {
     if (e.target === el.modalRoot) closeModal();
   });
 
-  el.playerPlayPause.addEventListener("click", () => musicPlayer.togglePlay());
-  el.playerNext.addEventListener("click", () => musicPlayer.next());
-  el.playerPrev.addEventListener("click", () => musicPlayer.prev());
-  el.playerShuffle.addEventListener("click", () => musicPlayer.toggleShuffle());
-  el.playerRepeat.addEventListener("click", () => musicPlayer.cycleRepeat());
+  el.playerPlayPause.addEventListener("click", () => {
+    el.playerPlayPause.blur();
+    musicPlayer.togglePlay();
+  });
+  el.playerNext.addEventListener("click", () => {
+    el.playerNext.blur();
+    musicPlayer.next();
+  });
+  el.playerPrev.addEventListener("click", () => {
+    el.playerPrev.blur();
+    musicPlayer.prev();
+  });
+  el.playerShuffle.addEventListener("click", () => {
+    el.playerShuffle.blur();
+    musicPlayer.toggleShuffle();
+  });
+  el.playerPlaybackMode.addEventListener("change", (e) => {
+    musicPlayer.setPlaybackMode(e.target.value);
+    e.target.blur();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.code !== "Space" && e.key !== " ") return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!el.modalRoot.classList.contains("hidden")) return;
+
+    const target = e.target;
+    const tag = target?.tagName?.toUpperCase();
+    if (target?.isContentEditable || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (tag === "INPUT") {
+      const inputType = (target.type || "text").toLowerCase();
+      if (inputType !== "range") return;
+    }
+
+    e.preventDefault();
+    const state = musicPlayer.getState();
+    if (!state.currentTrack) {
+      const active = playlistStore.getState().activePlaylist;
+      if (active?.tracks?.length) {
+        musicPlayer.playPlaylist(active, 0);
+      }
+      return;
+    }
+    musicPlayer.togglePlay();
+  });
 
   el.playerSeek.addEventListener("mousedown", () => (seekingActive = true));
   el.playerSeek.addEventListener("touchstart", () => (seekingActive = true), { passive: true });
@@ -1522,6 +1638,7 @@ function initEvents() {
 }
 
 async function boot() {
+  applyTheme(getTheme());
   initEvents();
   await registerServiceWorker();
   renderAll();
