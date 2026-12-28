@@ -1,15 +1,30 @@
-:root {
+:root,
+:root[data-theme="midnight"] {
   --bg: #0b0f17;
+  --bg-sidebar: #080c13;
   --bg-elev: #111827;
   --bg-card: #161f30;
   --bg-hover: #1e293b;
+  --bg-input: #0d1320;
+  --bg-topbar: rgba(11, 15, 23, 0.85);
+  --bg-player: rgba(8, 12, 19, 0.96);
+  --bg-subtle: rgba(0, 0, 0, 0.22);
+  --bg-hover-row: rgba(255, 255, 255, 0.035);
+  --bg-glow: rgba(99, 102, 241, 0.12);
+  --bg-hero: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(99, 102, 241, 0.12) 55%, rgba(17, 24, 39, 0.95));
   --border: rgba(148, 163, 184, 0.16);
   --text: #f1f5f9;
   --text-muted: #94a3b8;
   --text-dim: #64748b;
   --accent: #38bdf8;
   --accent-2: #6366f1;
+  --accent-soft: rgba(56, 189, 248, 0.14);
   --accent-grad: linear-gradient(135deg, #38bdf8, #6366f1 60%, #a855f7);
+  --play-btn-bg: #ffffff;
+  --play-btn-fg: #0b0f17;
+  --badge-stream-bg: rgba(34, 197, 94, 0.14);
+  --badge-stream-fg: #86efac;
+  --badge-stream-border: rgba(34, 197, 94, 0.28);
   --success: #22c55e;
   --warn: #f59e0b;
   --danger: #ef4444;
@@ -17,6 +32,134 @@
   --mobile-nav-h: 62px;
   --radius: 12px;
   --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+:root[data-theme="emerald"] {
+  --bg: #07110e;
+  --bg-sidebar: #050c0a;
+  --bg-elev: #0d1c17;
+  --bg-card: #132720;
+  --bg-hover: #1a352c;
+  --bg-input: #091511;
+  --bg-topbar: rgba(7, 17, 14, 0.88);
+  --bg-player: rgba(5, 12, 10, 0.96);
+  --bg-subtle: rgba(0, 0, 0, 0.24);
+  --bg-hover-row: rgba(255, 255, 255, 0.04);
+  --bg-glow: rgba(16, 185, 129, 0.13);
+  --bg-hero: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(20, 184, 166, 0.12) 55%, rgba(13, 28, 23, 0.95));
+  --border: rgba(52, 211, 153, 0.18);
+  --text: #ecfdf5;
+  --text-muted: #99c2b2;
+  --text-dim: #5e8c7b;
+  --accent: #34d399;
+  --accent-2: #14b8a6;
+  --accent-soft: rgba(52, 211, 153, 0.15);
+  --accent-grad: linear-gradient(135deg, #10b981, #14b8a6 60%, #2dd4bf);
+  --play-btn-bg: #ecfdf5;
+  --play-btn-fg: #052e22;
+}
+
+:root[data-theme="sunset"] {
+  --bg: #130b0a;
+  --bg-sidebar: #0d0707;
+  --bg-elev: #1e1210;
+  --bg-card: #281815;
+  --bg-hover: #36211d;
+  --bg-input: #170d0c;
+  --bg-topbar: rgba(19, 11, 10, 0.88);
+  --bg-player: rgba(13, 7, 7, 0.96);
+  --bg-subtle: rgba(0, 0, 0, 0.24);
+  --bg-hover-row: rgba(255, 255, 255, 0.04);
+  --bg-glow: rgba(249, 115, 22, 0.13);
+  --bg-hero: linear-gradient(135deg, rgba(251, 113, 133, 0.18), rgba(249, 115, 22, 0.14) 55%, rgba(30, 18, 16, 0.95));
+  --border: rgba(251, 146, 60, 0.18);
+  --text: #fff7ed;
+  --text-muted: #d6b4a6;
+  --text-dim: #9a7467;
+  --accent: #fb923c;
+  --accent-2: #fb7185;
+  --accent-soft: rgba(251, 146, 60, 0.16);
+  --accent-grad: linear-gradient(135deg, #fb7185, #f97316 55%, #f59e0b);
+  --play-btn-bg: #fff7ed;
+  --play-btn-fg: #2b1008;
+}
+
+:root[data-theme="violet"] {
+  --bg: #0c0916;
+  --bg-sidebar: #080610;
+  --bg-elev: #151026;
+  --bg-card: #1d1634;
+  --bg-hover: #281f47;
+  --bg-input: #100c1d;
+  --bg-topbar: rgba(12, 9, 22, 0.88);
+  --bg-player: rgba(8, 6, 16, 0.96);
+  --bg-subtle: rgba(0, 0, 0, 0.24);
+  --bg-hover-row: rgba(255, 255, 255, 0.04);
+  --bg-glow: rgba(236, 72, 153, 0.13);
+  --bg-hero: linear-gradient(135deg, rgba(236, 72, 153, 0.18), rgba(168, 85, 247, 0.14) 55%, rgba(21, 16, 38, 0.95));
+  --border: rgba(192, 132, 252, 0.18);
+  --text: #faf5ff;
+  --text-muted: #bfb0d9;
+  --text-dim: #7f6fa3;
+  --accent: #e879f9;
+  --accent-2: #8b5cf6;
+  --accent-soft: rgba(232, 121, 249, 0.16);
+  --accent-grad: linear-gradient(135deg, #ec4899, #a855f7 55%, #6366f1);
+  --play-btn-bg: #faf5ff;
+  --play-btn-fg: #1b0b2e;
+}
+
+:root[data-theme="ocean"] {
+  --bg: #06101c;
+  --bg-sidebar: #040b14;
+  --bg-elev: #0b1a2d;
+  --bg-card: #10253f;
+  --bg-hover: #173457;
+  --bg-input: #081423;
+  --bg-topbar: rgba(6, 16, 28, 0.88);
+  --bg-player: rgba(4, 11, 20, 0.96);
+  --bg-subtle: rgba(0, 0, 0, 0.24);
+  --bg-hover-row: rgba(255, 255, 255, 0.04);
+  --bg-glow: rgba(34, 211, 238, 0.14);
+  --bg-hero: linear-gradient(135deg, rgba(34, 211, 238, 0.18), rgba(59, 130, 246, 0.14) 55%, rgba(11, 26, 45, 0.95));
+  --border: rgba(56, 189, 248, 0.2);
+  --text: #f0f9ff;
+  --text-muted: #9ac0dc;
+  --text-dim: #5d84a6;
+  --accent: #22d3ee;
+  --accent-2: #3b82f6;
+  --accent-soft: rgba(34, 211, 238, 0.16);
+  --accent-grad: linear-gradient(135deg, #22d3ee, #0ea5e9 55%, #3b82f6);
+  --play-btn-bg: #f0f9ff;
+  --play-btn-fg: #04192e;
+}
+
+:root[data-theme="daylight"] {
+  --bg: #f1f5f9;
+  --bg-sidebar: #ffffff;
+  --bg-elev: #ffffff;
+  --bg-card: #f8fafc;
+  --bg-hover: #e2e8f0;
+  --bg-input: #f8fafc;
+  --bg-topbar: rgba(255, 255, 255, 0.9);
+  --bg-player: rgba(255, 255, 255, 0.97);
+  --bg-subtle: rgba(15, 23, 42, 0.05);
+  --bg-hover-row: rgba(15, 23, 42, 0.035);
+  --bg-glow: rgba(14, 165, 233, 0.1);
+  --bg-hero: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(99, 102, 241, 0.1) 55%, rgba(255, 255, 255, 0.96));
+  --border: rgba(15, 23, 42, 0.12);
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-dim: #64748b;
+  --accent: #0284c7;
+  --accent-2: #4f46e5;
+  --accent-soft: rgba(2, 132, 199, 0.12);
+  --accent-grad: linear-gradient(135deg, #0ea5e9, #4f46e5 65%, #7c3aed);
+  --play-btn-bg: #0f172a;
+  --play-btn-fg: #ffffff;
+  --badge-stream-bg: rgba(22, 163, 74, 0.12);
+  --badge-stream-fg: #15803d;
+  --badge-stream-border: rgba(22, 163, 74, 0.28);
 }
 
 * {
@@ -60,7 +203,7 @@ button {
 .sidebar {
   grid-column: 1;
   grid-row: 1;
-  background: #080c13;
+  background: var(--bg-sidebar);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -127,7 +270,7 @@ button {
 }
 
 .nav-btn.active {
-  background: rgba(56, 189, 248, 0.14);
+  background: var(--accent-soft);
   color: var(--accent);
 }
 
@@ -209,7 +352,7 @@ button {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.12), transparent 45%), var(--bg);
+  background: radial-gradient(circle at top right, var(--bg-glow), transparent 45%), var(--bg);
 }
 
 .topbar {
@@ -219,7 +362,7 @@ button {
   gap: 12px;
   padding: 12px 24px;
   border-bottom: 1px solid var(--border);
-  background: rgba(11, 15, 23, 0.85);
+  background: var(--bg-topbar);
   backdrop-filter: blur(12px);
   flex-shrink: 0;
 }
@@ -312,8 +455,8 @@ button {
 }
 
 .btn-danger {
-  color: #fca5a5;
-  border-color: rgba(239, 68, 68, 0.3);
+  color: var(--danger);
+  border-color: rgba(239, 68, 68, 0.35);
 }
 
 .btn-danger:hover {
@@ -349,7 +492,7 @@ button {
   padding: 9px 12px;
   border-radius: 9px;
   border: 1px solid var(--border);
-  background: #0d1320;
+  background: var(--bg-input);
   color: var(--text);
   font-size: 0.9rem;
 }
@@ -375,7 +518,7 @@ button {
   gap: 18px;
   padding: 22px;
   border-radius: 16px;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(99, 102, 241, 0.12) 55%, rgba(17, 24, 39, 0.95));
+  background: var(--bg-hero);
   border: 1px solid var(--border);
   margin-bottom: 18px;
 }
@@ -518,11 +661,11 @@ button {
 }
 
 .track-row:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--bg-hover-row);
 }
 
 .track-row.playing {
-  background: rgba(56, 189, 248, 0.1);
+  background: var(--accent-soft);
 }
 
 .track-row.dragging {
@@ -570,7 +713,7 @@ button {
 .track-row.playing .play-cell-btn {
   background: var(--accent);
   border-color: var(--accent);
-  color: #0b0f17;
+  color: var(--play-btn-fg);
 }
 
 .track-name-main {
@@ -657,7 +800,7 @@ button {
 
 .mobile-track-card.playing {
   border-color: var(--accent);
-  background: rgba(56, 189, 248, 0.08);
+  background: var(--accent-soft);
 }
 
 .m-track-top {
@@ -672,7 +815,7 @@ button {
   gap: 6px;
   font-size: 0.75rem;
   color: var(--text-muted);
-  background: rgba(0, 0, 0, 0.22);
+  background: var(--bg-subtle);
   padding: 7px 9px;
   border-radius: 8px;
 }
@@ -779,7 +922,7 @@ button {
 .player-bar {
   grid-column: 1 / -1;
   grid-row: 2;
-  background: rgba(8, 12, 19, 0.96);
+  background: var(--bg-player);
   border-top: 1px solid var(--border);
   backdrop-filter: blur(16px);
   display: grid;
@@ -868,15 +1011,88 @@ button {
 .ctrl-btn.play-main {
   width: 40px;
   height: 40px;
-  background: #fff;
-  color: #0b0f17;
+  background: var(--play-btn-bg);
+  color: var(--play-btn-fg);
   font-size: 1.05rem;
 }
 
 .ctrl-btn.play-main:hover {
   transform: scale(1.05);
-  background: #e2e8f0;
-  color: #0b0f17;
+  filter: brightness(0.92);
+}
+
+.playback-mode-select {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.playback-mode-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.theme-select {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.theme-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  text-align: left;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: border-color 0.15s, transform 0.1s;
+}
+
+.theme-card:hover {
+  border-color: var(--accent);
+}
+
+.theme-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.theme-swatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.theme-swatch-accent {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
 
 .player-progress {
@@ -915,9 +1131,9 @@ button {
   font-weight: 600;
   padding: 3px 8px;
   border-radius: 999px;
-  background: rgba(34, 197, 94, 0.14);
-  color: #86efac;
-  border: 1px solid rgba(34, 197, 94, 0.28);
+  background: var(--badge-stream-bg);
+  color: var(--badge-stream-fg);
+  border: 1px solid var(--badge-stream-border);
 }
 
 .volume-wrap {
@@ -949,7 +1165,7 @@ button {
 
 .setup-steps {
   text-align: left;
-  background: #0d1320;
+  background: var(--bg-input);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 14px 18px 14px 32px;
@@ -1172,7 +1388,7 @@ button {
     grid-row: 3;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    background: #080c13;
+    background: var(--bg-sidebar);
     border-top: 1px solid var(--border);
     padding-bottom: env(safe-area-inset-bottom);
   }

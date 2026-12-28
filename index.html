@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0f17" />
+  <meta id="meta-theme-color" name="theme-color" content="#0b0f17" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Drive Music Player</title>
@@ -84,7 +84,12 @@
           <button class="ctrl-btn" id="btn-prev" title="Previous">&#9198;</button>
           <button class="ctrl-btn play-main" id="btn-play-pause" title="Play / Pause">&#9654;</button>
           <button class="ctrl-btn" id="btn-next" title="Next">&#9197;</button>
-          <button class="ctrl-btn" id="btn-repeat" title="Repeat">&#10227;</button>
+          <select id="player-playback-mode" class="playback-mode-select" aria-label="Playback mode" title="Playback mode">
+            <option value="playlist">Play Playlist</option>
+            <option value="loop-playlist">Loop Playlist</option>
+            <option value="loop-one">Loop Song</option>
+            <option value="single">Play Once</option>
+          </select>
         </div>
         <div class="player-progress">
           <span class="time-label" id="player-time-cur">0:00</span>
